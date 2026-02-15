@@ -1,14 +1,18 @@
 ##### PARTIE 3-VISUALISATIONS PYTHON####
+# objectif: récupérer les données de MYSQL et faire des graphiques 
 # graphique evolution vente par mois (1)
 import pandas as pd
 import matplotlib.pyplot as plt
 import os
+# créer un dosssier pour stocker les graphiques
 os.makedirs("visualizations", exist_ok=True)
 from sqlalchemy import text
-from python_module.db import engine
+from python_module.db import engine #engine = connexion SQLAlchemy vers la base classicmodels
 
 
+# évolution des ventes par mois (1)
 def ventes_par_mois():
+    # requête SQL : ventes totales par mois 
     query = """
         SELECT 
             DATE_FORMAT(orderDate, '%Y-%m') AS mois,
@@ -19,22 +23,23 @@ def ventes_par_mois():
         GROUP BY mois
         ORDER BY mois;
     """
-
+# on récupère le résultat SQL directement dans un dataframe pandas
     df = pd.read_sql(text(query), engine)
-
+# graphique :mois en x et total ventes en y 
     plt.figure(figsize=(10,5))
     plt.plot(df["mois"], df["total_ventes"])
-    plt.xticks(rotation=45)
+    plt.xticks(rotation=45) # (tourner les mois pour les lire)
     plt.title("Évolution des ventes par mois")
     plt.xlabel("Mois")
     plt.ylabel("Total des ventes")
-    plt.tight_layout()
-    plt.savefig("visualizations/ventes_par_mois.png")
-    plt.close()
+    plt.tight_layout() #ajuster les marges
+    plt.savefig("visualizations/ventes_par_mois.png") # export du graph en PNG
+    plt.close() # fermer le graph pour éviter les confusions 
 
 
 # graphique evolution vente par trimestre (1)
 def ventes_par_trimestre():
+    # idem que pour les mois mais on regroupe par trimestre
     query = """
         SELECT 
             CONCAT(YEAR(orderDate), '-T', QUARTER(orderDate)) AS trimestre,
@@ -62,6 +67,7 @@ def ventes_par_trimestre():
 
 # repartition des clients et vente pays (2)
 def ventes_par_pays():
+    #requête: total des ventes par pays 
     query = """
         SELECT c.country,
                SUM(od.quantityOrdered * od.priceEach) AS total_ventes
@@ -76,8 +82,8 @@ def ventes_par_pays():
     df = pd.read_sql(text(query), engine)
 
     plt.figure(figsize=(12,6))
-    plt.bar(df["country"], df["total_ventes"])
-    plt.xticks(rotation=75)
+    plt.bar(df["country"], df["total_ventes"]) #bart pour les pays 
+    plt.xticks(rotation=75) # tourner les noms des pays pour lire
     plt.title("Répartition des ventes par pays")
     plt.xlabel("Pays")
     plt.ylabel("Total des ventes")
@@ -91,6 +97,7 @@ def ventes_par_pays():
 
 # Graphiques ventes par gamme de produits et comparaison entre gammes (3)
 def ventes_par_gamme():
+    # requête: total des ventes par gamme de produits
     query = """
         SELECT 
             p.productLine AS gamme,
@@ -111,7 +118,7 @@ def ventes_par_gamme():
 
     plt.figure(figsize=(12, 6))
     plt.bar(df["gamme"], df["total_ventes"])
-    plt.xticks(rotation=60, ha="right")
+    plt.xticks(rotation=60, ha="right") # tourner les noms
     plt.title("Ventes par gamme de produits")
     plt.xlabel("Gamme")
     plt.ylabel("Total des ventes")
@@ -125,6 +132,7 @@ def ventes_par_gamme():
 
 def top_10_produits():
     query = """
+    #  requête: somme des quantités vendues par produit
         SELECT 
             p.productName AS produit,
             SUM(od.quantityOrdered) AS quantite_vendue
@@ -156,6 +164,7 @@ def top_10_produits():
 
 #etat des stocks (5)
 def analyse_stocks(seuil_faible=200):
+    # requête: produits avec leur stoc
     query = """
         SELECT
             productName AS produit,
@@ -168,8 +177,9 @@ def analyse_stocks(seuil_faible=200):
 
     df = pd.read_sql(text(query), engine)
 
-    # Produits en rupture (stock = 0) et stock faible
+    # Produits en rupture (stock = 0) 
     df_rupture = df[df["stock"] == 0].copy()
+    # Stock faible
     df_faible = df[(df["stock"] > 0) & (df["stock"] <= seuil_faible)].copy()
 
     print(f"Produits en rupture : {len(df_rupture)}")
@@ -196,6 +206,7 @@ def analyse_stocks(seuil_faible=200):
 # répartition du CA par client (6)
 
 def repartition_ca_clients():
+    # CA par client
     query = """
         SELECT 
             c.customerName AS client,
@@ -222,12 +233,14 @@ def repartition_ca_clients():
     valeurs = list(top10["chiffre_affaires"]) + [autres_ca]
 
     plt.figure(figsize=(10, 8))
-    plt.pie(valeurs, labels=labels, autopct="%1.1f%%")
+    plt.pie(valeurs, labels=labels, autopct="%1.1f%%") # autopct = affiche les %
     plt.title("Répartition du chiffre d'affaires - Top 10 clients vs Autres")
     plt.tight_layout()
     plt.savefig("visualizations/repartition_ca_clients.png")
-    plt.show()
+    plt.show() # afficher le graph à l'écran 
 
+# Exécution séquentielle de toutes les fonctions de visualisation
+# Chaque print indique quelle visualisation est en cours
 if __name__ == "__main__":
     print("OK: fichier chargé")
 
