@@ -79,6 +79,9 @@ import numpy as np
 import seaborn as sns   
 from database.connection import create_connection, close_connection
 
+# Rapport du projet 
+docs/Projet  Sql python Rapport.pdf
+
 
 
 
